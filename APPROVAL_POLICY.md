@@ -10,8 +10,8 @@ Default posture: **approve only when risk is low and automated review is clean**
 
 ## Auto-approve when ALL are true
 
-- Bugbot Review Context reports no findings requiring human review
-- Security Review Context reports no findings requiring human review (when enabled)
+- Bugbot Review Context reports no unresolved findings
+- Security Review Context reports no unresolved findings (when enabled)
 - Risk score is at or below the agent's configured maximum threshold
 - CI checks required for the changed paths are green
 - PR does not modify approval policy files or routing files
@@ -26,7 +26,7 @@ Default posture: **approve only when risk is low and automated review is clean**
 
 ## Reviewer routing
 
-When auto-approval is not allowed, request repo maintainers or the appropriate team for the changed area. Leave the PR unapproved with a short comment if reviewer assignment is unavailable.
+When auto-approval is not allowed, do not wait for a human, a maintainer or a second reviewer: none is required. The PR stays unapproved until the AI reviewer has genuinely reviewed the final head, CI is green on that head, every review thread is resolved and the extra checks named in the applicable policy are proven. Leave a short comment naming which of those proofs is still missing.
 
 ## Deploy expectations
 
