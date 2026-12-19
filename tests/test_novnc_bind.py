@@ -4,56 +4,59 @@ from __future__ import annotations
 
 import ast
 import importlib.util
-import os
 import sys
+import types
 from pathlib import Path
 
-os.environ["DESKTOP_ACT_REAP_INTERVAL"] = "0"
-os.environ["DESKTOP_ACT_RELEASE_ON_EXIT"] = "0"
-# A widening attempt in the environment must not reach the argv.
-os.environ["DESKTOP_ACT_NOVNC_BIND_HOST"] = "0.0.0.0"
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = ROOT / "mcp-server" / "server.py"
 
-spec = importlib.util.spec_from_file_location("desktop_act_server_bind", SERVER)
-assert spec and spec.loader
-mod = importlib.util.module_from_spec(spec)
-sys.modules["desktop_act_server_bind"] = mod
 
-try:
-    import fastmcp  # noqa: F401
-except ImportError:  # pragma: no cover
-    import types
+@pytest.fixture(scope="module")
+def mod():
+    mp = pytest.MonkeyPatch()
+    mp.setenv("DESKTOP_ACT_REAP_INTERVAL", "0")
+    mp.setenv("DESKTOP_ACT_RELEASE_ON_EXIT", "0")
+    # A widening attempt in the environment must not reach the argv.
+    mp.setenv("DESKTOP_ACT_NOVNC_BIND_HOST", "0.0.0.0")
+    try:
+        import fastmcp  # noqa: F401
+    except ImportError:
+        fake = types.ModuleType("fastmcp")
 
-    fake = types.ModuleType("fastmcp")
+        class _FastMCP:
+            def __init__(self, *a, **k):
+                pass
 
-    class _FastMCP:
-        def __init__(self, *a, **k):
-            pass
+            def tool(self, *a, **k):
+                def deco(fn):
+                    return fn
 
-        def tool(self, *a, **k):
-            def deco(fn):
-                return fn
+                return deco
 
-            return deco
+            def run(self):
+                pass
 
-        def run(self):
-            pass
+        fake.FastMCP = _FastMCP
+        mp.setitem(sys.modules, "fastmcp", fake)
+    spec = importlib.util.spec_from_file_location("desktop_act_server_bind", SERVER)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    mp.setitem(sys.modules, "desktop_act_server_bind", module)
+    spec.loader.exec_module(module)
+    yield module
+    mp.undo()
 
-    fake.FastMCP = _FastMCP
-    sys.modules["fastmcp"] = fake
 
-spec.loader.exec_module(mod)
-
-
-def test_listen_argument_carries_loopback_host():
+def test_listen_argument_carries_loopback_host(mod):
     mod.BIN["websockify"] = "/usr/bin/websockify"
     cmd = mod._websockify_cmd(6082, 5950)
     assert cmd == ["/usr/bin/websockify", "127.0.0.1:6082", "127.0.0.1:5950"]
 
 
-def test_environment_cannot_widen_the_bind():
+def test_environment_cannot_widen_the_bind(mod):
     assert mod.NOVNC_BIND_HOST == "127.0.0.1"
     assert mod._websockify_cmd(6080, 5900)[1].startswith("127.0.0.1:")
 
@@ -67,8 +70,8 @@ def test_every_websockify_spawn_uses_the_helper():
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             if node.func.id == "_websockify_cmd":
                 helper_calls += 1
-        # BIN["websockify"] inside a list literal is a hand-built argv.
-        if isinstance(node, ast.List):
+        # BIN["websockify"] inside a list or tuple literal is a hand-built argv.
+        if isinstance(node, (ast.List, ast.Tuple)):
             for elt in node.elts:
                 if (
                     isinstance(elt, ast.Subscript)
