@@ -255,6 +255,8 @@ cache — nothing host-specific is hard-coded. See [cli/README.md](./cli/README.
 
 ### Watching live
 
+> Changed in 0.2.1: the bridge listens on `127.0.0.1` only, and `DESKTOP_ACT_NOVNC_BIND_HOST` is no longer supported. Setting it logs a warning at startup. Use the SSH tunnel below for another machine.
+
 Every desktop session returns a `novnc_url`. The bridge listens on
 `127.0.0.1` only, because the VNC behind it carries no authentication of its
 own. On the same machine you can open the URL directly:

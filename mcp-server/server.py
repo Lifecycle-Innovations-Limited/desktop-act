@@ -157,6 +157,15 @@ logging.basicConfig(
 )
 log = logging.getLogger("desktop-act")
 
+_ignored_bind = os.environ.get("DESKTOP_ACT_NOVNC_BIND_HOST", "").strip()
+if _ignored_bind and _ignored_bind not in ("127.0.0.1", "localhost", "::1"):
+    log.warning(
+        "DESKTOP_ACT_NOVNC_BIND_HOST=%s is no longer supported and is ignored: "
+        "the noVNC bridge listens on 127.0.0.1 only. Reach it from another "
+        "machine through an SSH tunnel or a local authenticating reverse proxy.",
+        _ignored_bind,
+    )
+
 
 # ─── Binary discovery (cached at startup) ────────────────────────────────────
 def _which(*names: str) -> Optional[str]:
