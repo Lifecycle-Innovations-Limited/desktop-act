@@ -74,6 +74,23 @@ DISPLAY_NUM_MIN: int = int(os.environ.get("DESKTOP_ACT_DISPLAY_MIN", "50"))
 DISPLAY_NUM_MAX: int = int(os.environ.get("DESKTOP_ACT_DISPLAY_MAX", "99"))
 VNC_PORT_BASE: int = int(os.environ.get("DESKTOP_ACT_VNC_PORT_BASE", "5900"))
 NOVNC_PORT_BASE: int = int(os.environ.get("DESKTOP_ACT_NOVNC_PORT_BASE", "6082"))
+# websockify bridges VNC that carries no authentication of its own (Xvnc runs
+# with SecurityTypes None), so the bridge listens on loopback only. There is
+# deliberately no setting to widen this: watching from another machine goes
+# through an SSH tunnel or an authenticating reverse proxy, which keeps the
+# authentication in front of the desktop instead of behind it.
+NOVNC_BIND_HOST: str = "127.0.0.1"
+
+
+def _websockify_cmd(listen_port: int, vnc_port: int) -> list:
+    """websockify argv with an explicit loopback listen address.
+
+    A bare port would leave the listen host empty, and websockify reads an
+    empty host as every interface.
+    """
+    return [BIN["websockify"], f"{NOVNC_BIND_HOST}:{listen_port}", f"127.0.0.1:{vnc_port}"]
+
+
 # Wide default so multiple agents can place windows side-by-side on one seat;
 # concurrent agents should still each hold an exclusive leased session.
 DEFAULT_GEOMETRY: str = os.environ.get("DESKTOP_ACT_GEOMETRY", "2560x1440")
@@ -795,7 +812,7 @@ class X11Backend:
 
         # Spawn websockify (noVNC bridge)
         websockify = subprocess.Popen(
-            [BIN["websockify"], str(novnc_port), f"127.0.0.1:{vnc_port}"],
+            _websockify_cmd(novnc_port, vnc_port),
             stdout=log_fh,
             stderr=subprocess.STDOUT,
             start_new_session=True,
@@ -1404,7 +1421,7 @@ class MacBackend:
         log_path = SESSIONS_DIR / f"{MAC_SESSION_ID}.log"
         log_fh = log_path.open("a")
         ws = subprocess.Popen(
-            [BIN["websockify"], str(MAC_NOVNC_PORT), f"127.0.0.1:{MAC_VNC_PORT}"],
+            _websockify_cmd(MAC_NOVNC_PORT, MAC_VNC_PORT),
             stdout=log_fh,
             stderr=subprocess.STDOUT,
             start_new_session=True,
