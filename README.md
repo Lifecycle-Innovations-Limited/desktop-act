@@ -255,11 +255,22 @@ cache — nothing host-specific is hard-coded. See [cli/README.md](./cli/README.
 
 ### Watching live
 
-Every desktop session returns a `novnc_url`. Open it in any browser:
+> Changed in 0.2.1: the bridge listens on `127.0.0.1` only, and `DESKTOP_ACT_NOVNC_BIND_HOST` is no longer supported. Setting it logs a warning at startup. Use the SSH tunnel below for another machine.
+
+Every desktop session returns a `novnc_url`. The bridge listens on
+`127.0.0.1` only, because the VNC behind it carries no authentication of its
+own. On the same machine you can open the URL directly:
 
 ```
-http://<box-host>:6082   # first pool desktop
-http://<box-host>:6083   # second, etc.
+http://localhost:6082   # first pool desktop
+http://localhost:6083   # second, etc.
+```
+
+From another machine, forward the port over SSH first and then open the same
+localhost URL:
+
+```bash
+ssh -N -L 6082:127.0.0.1:6082 <box-host>
 ```
 
 ---

@@ -1,6 +1,6 @@
 [project]
 name = "desktop-act"
-version = "0.2.0"
+version = "0.2.1"
 description = "Computer-use MCP server with multi-desktop pool and multi-agent leases"
 requires-python = ">=3.11"
 readme = "README.md"
