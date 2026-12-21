@@ -317,6 +317,18 @@ desktop-act/
 
 ---
 
+## Security acknowledgements
+
+Thanks to jikala (GitHub: [@qhieparcok](https://github.com/qhieparcok)) for
+responsibly disclosing a websockify binding issue in desktop-act. The noVNC
+bridge could listen on all network interfaces even though the VNC server
+behind it was loopback-only. The issue was fixed in commit
+[`d1c0b94`](https://github.com/Lifecycle-Innovations-Limited/desktop-act/commit/d1c0b94509824b666ab72a180e968e7698e0974c)
+(COPS-95), which binds the bridge to `127.0.0.1` on both the Linux and macOS
+backends.
+
+---
+
 ## License
 
 MIT — see [LICENSE](./LICENSE).
